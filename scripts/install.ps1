@@ -146,17 +146,21 @@ function Install-MultiForward {
 
     if (-not $SkipDiscord) {
         Write-Step "Setting up Discord"
+        $discordDir = Join-Path $env:LOCALAPPDATA @{ stable = "Discord"; ptb = "DiscordPTB"; canary = "DiscordCanary" }[$Branch]
+        if (-not (Test-Path $discordDir)) {
+            throw "Vencord is built, but Discord isn't installed at $discordDir. For Discord PTB, Discord Canary or Vesktop, see https://github.com/CaiCheng-Li/multiForward#vesktop-ptb-and-canary"
+        }
         Invoke-Tool $node @((Join-Path $pluginDir "scripts\inject.mjs"), "--branch", $Branch)
     }
 
     Write-Host ""
+    if ($SkipDiscord) {
+        Write-Host "In Vesktop, set Vesktop Settings > Vencord Location to $(Join-Path $VencordDir 'dist'), then restart it."
+    }
     if ($isUpdate) {
         Write-Host "MultiForward is up to date. If Discord is open, quit it from its tray icon and start it again to load the new version." -ForegroundColor Green
     } else {
         Write-Host "MultiForward is installed. Start Discord, open User Settings > Vencord > Plugins and turn on MultiForward." -ForegroundColor Green
-    }
-    if ($SkipDiscord) {
-        Write-Host "In Vesktop, set Vesktop Settings > Vencord Location to $(Join-Path $VencordDir 'dist')"
     }
 }
 

@@ -52,15 +52,17 @@ Afterwards, start Discord, go to User Settings > Vencord > Plugins, turn on Mult
 
 If you already had Vencord from its normal installer, this replaces it with your own build and keeps your settings.
 
-### Vesktop
+### Vesktop, PTB and Canary
 
-This command does the same but leaves Discord alone:
+For Vesktop, this command does the same but leaves Discord alone:
 
 ```powershell
 & ([scriptblock]::Create((irm https://raw.githubusercontent.com/CaiCheng-Li/multiForward/main/scripts/install.ps1))) -SkipDiscord
 ```
 
 Then point Vesktop Settings > Vencord Location to the `dist` folder in your Vencord folder, and restart Vesktop.
+
+For Discord PTB or Canary, end the command with `-Branch ptb` or `-Branch canary` instead of `-SkipDiscord`.
 
 ### macOS and Linux
 
@@ -77,7 +79,7 @@ pnpm inject
 
 ## Updating
 
-Run the install command again. It updates Vencord and MultiForward, and rebuilds. Then quit Discord from its tray icon and start it again. Ctrl+R isn't enough, because the plugin changes parts of Discord that only load at startup.
+Run the same command again. It updates Vencord and MultiForward, and rebuilds. Then quit Discord from its tray icon and start it again. Ctrl+R isn't enough, because the plugin changes parts of Discord that only load at startup.
 
 If Vencord disappears from Discord's settings after a Discord update, the same command puts it back.
 
