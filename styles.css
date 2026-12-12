@@ -1,0 +1,146 @@
+/* Selectable messages */
+
+.vc-multiforward-overlay {
+    display: none;
+}
+
+/* Search results and pins render the same messages, but can't be selected from */
+[data-list-id="chat-messages"] .vc-multiforward-overlay {
+    display: block;
+    position: absolute;
+    z-index: 2;
+    inset: 0;
+    cursor: pointer;
+    user-select: none;
+}
+
+/* Let the overlay cover the whole message instead of just the accessories it's rendered in */
+[data-list-id="chat-messages"] [id^="message-accessories-"]:has(> .vc-multiforward-overlay) {
+    position: static;
+}
+
+/* Text messages have no other accessories, and Discord pads this container once it isn't empty */
+[data-list-id="chat-messages"]
+    [id^="message-accessories-"]:has(> .vc-multiforward-overlay:only-child) {
+    display: contents;
+}
+
+/* The hover toolbar would sit right on top of the checkbox */
+[data-list-id="chat-messages"] [id^="message-accessories-"]:has(> .vc-multiforward-overlay) + div {
+    display: none;
+}
+
+/* Same as the message you're replying to. The doubled class is there to win over Discord's hover styles. */
+[data-list-id="chat-messages"]
+    li
+    > :has(> [id^="message-accessories-"] > .vc-multiforward-overlay.vc-multiforward-selected) {
+    background: var(--message-highlight-background-default);
+
+    &:hover {
+        background: var(--brand-10a);
+    }
+
+    &::before {
+        content: "";
+        position: absolute;
+        inset-block: 0;
+        inset-inline-start: 0;
+        width: 2px;
+        background: var(--brand-500);
+    }
+}
+
+.vc-multiforward-overlay.vc-multiforward-disabled {
+    cursor: not-allowed;
+}
+
+/* Centered on one-liners, next to the avatar on anything taller */
+.vc-multiforward-checkbox {
+    position: absolute;
+    inset-block-start: min(50%, 24px);
+    inset-inline-end: 4px;
+    transform: translateY(-50%);
+}
+
+/* Bar in place of the chat input. Same box as the input, so the messages don't move when they swap. */
+
+.vc-multiforward-bar {
+    position: relative;
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 8px;
+    box-sizing: border-box;
+    min-height: calc(var(--custom-channel-textarea-text-area-height) + 2px);
+    margin: -16px var(--space-xs) var(--custom-chat-input-margin-bottom);
+    padding: 8px 12px 8px 16px;
+    border: 1px solid var(--border-muted);
+    border-radius: var(--radius-sm);
+    background: var(--background-gradient-highest, var(--chat-background-default));
+}
+
+/* Hidden rather than removed, so a half-written message is still there afterwards */
+.vc-multiforward-bar + form {
+    display: none;
+}
+
+.vc-multiforward-status {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 12px;
+    min-width: 0;
+}
+
+.vc-multiforward-hint {
+    color: var(--text-muted);
+}
+
+.vc-multiforward-forward {
+    gap: 6px;
+}
+
+/* Forward modal */
+
+.vc-multiforward-preview {
+    position: relative;
+    min-width: 0;
+    padding-inline-start: 16px;
+
+    &::before {
+        content: "";
+        position: absolute;
+        inset-block: 0;
+        inset-inline-start: 0;
+        width: 4px;
+        border-radius: 4px;
+        background: var(--border-subtle);
+    }
+}
+
+.vc-multiforward-preview-line {
+    overflow: hidden;
+    color: var(--text-subtle);
+    line-height: 18px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.vc-multiforward-preview-author {
+    font-weight: 600;
+}
+
+.vc-multiforward-failures {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+
+    li {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 0 12px;
+    }
+}

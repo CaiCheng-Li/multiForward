@@ -1,0 +1,103 @@
+name: Check
+
+on:
+    push:
+        branches: [main]
+    pull_request:
+    # Discord and Vencord change even when this repo doesn't, so look again every Monday
+    schedule:
+        - cron: "0 12 * * 1"
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+jobs:
+    plugin:
+        name: ${{ matrix.name }}
+        strategy:
+            fail-fast: false
+            matrix:
+                include:
+                    - name: Code
+                      script: check.mjs
+                    - name: Works with live Discord
+                      script: checkDiscord.mjs
+        runs-on: ubuntu-latest
+        timeout-minutes: 15
+        steps:
+            - name: Download the latest Vencord
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  repository: Vendicated/Vencord
+                  persist-credentials: false
+
+            - name: Download MultiForward into it
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  path: src/userplugins/multiForward
+                  persist-credentials: false
+
+            - name: Set up pnpm
+              uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+
+            - name: Set up Node.js
+              uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+              with:
+                  node-version: 24
+                  cache: pnpm
+
+            - name: Install Vencord's dependencies
+              run: pnpm install --frozen-lockfile
+
+            - name: Check
+              run: node src/userplugins/multiForward/scripts/${{ matrix.script }}
+
+    installer:
+        name: Windows installer
+        runs-on: windows-latest
+        timeout-minutes: 20
+        defaults:
+            run:
+                # The PowerShell that comes with Windows
+                shell: powershell
+        env:
+            VENCORD: ${{ github.workspace }}\Vencord
+            RESOURCES: app-1.0.0\resources
+        steps:
+            - name: Download MultiForward
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  path: multiForward
+                  persist-credentials: false
+
+            - name: Set up Node.js
+              uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+              with:
+                  node-version: 24
+
+            - name: Make a stand-in for Discord
+              run: |
+                  $resources = New-Item -ItemType Directory -Path "$env:LOCALAPPDATA\Discord\$env:RESOURCES"
+                  Set-Content "$resources\app.asar" "original"
+                  # Pull requests are checked out without a branch, which the installer couldn't update from
+                  git -C multiForward switch --force-create main
+
+            - name: Install
+              run: .\multiForward\scripts\install.ps1 -Yes -VencordDir $env:VENCORD -Source "$env:GITHUB_WORKSPACE\multiForward"
+
+            - name: Check that Discord would load it
+              run: |
+                  $resources = "$env:LOCALAPPDATA\Discord\$env:RESOURCES"
+                  if ((Get-Content "$resources\_app.asar") -ne "original") { throw "Discord's own app.asar wasn't kept" }
+                  node -e "const { readFileSync } = require('fs'); const target = JSON.parse(/require\((.+?)\)/.exec(readFileSync(process.argv[1], 'latin1'))[1]); require('fs').accessSync(target); console.log('Loads', target)" "$resources\app.asar"
+                  if ($LASTEXITCODE) { throw "app.asar doesn't point at a build" }
+                  if (-not (Select-String -Path "$env:VENCORD\dist\renderer.js" -Pattern "MultiForward" -SimpleMatch -Quiet)) { throw "The build doesn't include MultiForward" }
+
+            - name: Update
+              run: powershell -ExecutionPolicy Bypass -File "$env:VENCORD\src\userplugins\multiForward\scripts\install.ps1"
+
+            - name: Remove from Discord
+              run: |
+                  node "$env:VENCORD\src\userplugins\multiForward\scripts\inject.mjs" --uninject
+                  if ((Get-Content "$env:LOCALAPPDATA\Discord\$env:RESOURCES\app.asar") -ne "original") { throw "Discord's own app.asar wasn't restored" }
